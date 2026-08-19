@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Ekonomi: Kebutuhan & Kelangkaan</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f6;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --btn-bg: #3498db;
+            --btn-text: #ffffff;
+            --btn-hover: #2980b9;
+            --correct-bg: #2ecc71;
+            --wrong-bg: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            max-width: 800px;
+            width: 100%;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: var(--btn-hover);
+        }
+
+        /* Quiz Section */
+        #quiz-section, #result-section {
+            display: none;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .timer {
+            color: #e67e22;
+        }
+
+        .question {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background-color: var(--btn-bg);
+            text-align: left;
+            padding: 15px;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.9;
+        }
+
+        .correct {
+            background-color: var(--correct-bg) !important;
+            color: #fff;
+        }
+
+        .wrong {
+            background-color: var(--wrong-bg) !important;
+            color: #fff;
+        }
+
+        /* Result Section */
+        .result-summary {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        .review-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 5px solid #ccc;
+        }
+
+        .review-item.correct-review {
+            border-left-color: var(--correct-bg);
+        }
+
+        .review-item.wrong-review {
+            border-left-color: var(--wrong-bg);
+        }
+
+        .review-question {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .review-answer {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Setup Section -->
+        <div id="setup-section">
+            <h1>Kuis Ekonomi Kelas VII</h1>
+            <div class="form-group">
+                <label for="playerName">Nama Pemain:</label>
+                <input type="text" id="playerName" placeholder="Masukkan nama Anda..." required>
+            </div>
+            <div class="form-group">
+                <label for="duration">Durasi Waktu Per Soal:</label>
+                <select id="duration">
+                    <option value="15">15 Detik</option>
+                    <option value="30" selected>30 Detik</option>
+                    <option value="60">60 Detik</option>
+                </select>
+            </div>
+            <button onclick="startQuiz()">Mulai Kuis</button>
+        </div>
+
+        <!-- Quiz Section -->
+        <div id="quiz-section">
+            <div class="header-info">
+                <div>Soal: <span id="currentQuestionNum">1</span>/35</div>
+                <div class="timer">Waktu: <span id="timeRemaining">30</span>s</div>
+            </div>
+            <div class="question" id="questionText">Pertanyaan akan muncul di sini...</div>
+            <div class="options" id="optionsContainer">
+                <!-- Buttons will be generated via JS -->
+            </div>
+        </div>
+
+        <!-- Result Section -->
+        <div id="result-section">
+            <h1>Hasil Review Kuis</h1>
+            <div class="result-summary">
+                <p>Pemain: <strong id="resName"></strong></p>
+                <p>Nilai Akhir: <strong id="resScore"></strong></p>
+            </div>
+            <div id="reviewContainer">
+                <!-- Reviews will be generated here -->
+            </div>
+            <button onclick="location.reload()">Main Lagi</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Soal dari Materi VII EKO CLAUDIA.pdf
+        const rawQuestions = [
+            { q: "Menurut Aristoteles, manusia sebagai makhluk sosial disebut juga dengan istilah...", a: "Homo Socius", w: ["Homo Ekonomicus", "Gregariousness", "Zoon Politicon"] },
+            { q: "Naluri dasar manusia untuk bermasyarakat atau berkumpul dengan sesama dinamakan...", a: "Gregariousness", w: ["Homo Socius", "Homo Ekonomicus", "Self Interest"] },
+            { q: "Tokoh yang mengungkapkan konsep manusia sebagai makhluk ekonomi (Homo Ekonomicus) adalah...", a: "Adam Smith", w: ["Aristoteles", "David Ricardo", "Karl Marx"] },
+            { q: "Judul buku karangan Adam Smith yang membahas tentang manusia sebagai makhluk ekonomi adalah...", a: "An inquiry into the nature and causes of the wealth of nations", w: ["The Theory of Moral Sentiments", "Principles of Economics", "Das Kapital"] },
+            { q: "Berikut ini yang BUKAN merupakan ciri-ciri manusia sebagai makhluk ekonomi adalah...", a: "Cepat merasa puas dengan apa yang diperoleh", w: ["Memiliki banyak keinginan dan kebutuhan", "Cenderung melakukan tindakan ekonomi efisien", "Bertindak atas dasar kepentingan sendiri"] },
+            { q: "Manusia yang taat terhadap aturan-aturan dalam masyarakat saat bergaul dan melakukan kegiatan ekonomi menunjukkan bahwa manusia adalah makhluk yang...", a: "Bermoral", w: ["Individualis", "Bebas", "Egois"] },
+            { q: "Salah satu contoh tindakan yang bermoral dalam kegiatan ekonomi adalah...", a: "Menggunakan sumber daya alam dengan baik", w: ["Menghamburkan uang hasil kerja keras", "Membeli barang selundupan atau ilegal", "Mengabaikan aturan kelestarian alam"] },
+            { q: "Segala sesuatu yang harus dipenuhi oleh manusia dalam hidupnya disebut...", a: "Kebutuhan", w: ["Keinginan", "Kepentingan", "Hasrat"] },
+            { q: "Sesuatu yang diharapkan atau di mau untuk dimiliki, namun tidak mengganggu kelangsungan hidup jika tak dipenuhi disebut...", a: "Keinginan", w: ["Kebutuhan primer", "Kebutuhan mutlak", "Kebutuhan jasmani"] },
+            { q: "Contoh dari sebuah keinginan adalah...", a: "Mempunyai jam tangan mewah", w: ["Makan saat merasa lapar", "Minum ketika sedang haus", "Membeli obat saat sakit"] },
+            { q: "Kebutuhan yang harus segera dipenuhi seperti makanan, pakaian, dan rumah termasuk dalam kebutuhan...", a: "Primer", w: ["Sekunder", "Tersier", "Rohani"] },
+            { q: "Kebutuhan tambahan yang pemenuhannya dapat ditunda seperti televisi dan hiburan tergolong kebutuhan...", a: "Sekunder", w: ["Primer", "Tersier", "Jasmani"] },
+            { q: "Kebutuhan yang muncul setelah kebutuhan primer dan sekunder terpenuhi (contohnya mobil mewah dan emas) disebut kebutuhan...", a: "Tersier", w: ["Jasmani", "Rohani", "Kelompok"] },
+            { q: "Sandang, pangan, dan papan merupakan contoh dari kebutuhan...", a: "Primer", w: ["Sekunder", "Tersier", "Sekarang"] },
+            { q: "Tabungan dan asuransi termasuk ke dalam jenis kebutuhan...", a: "Yang akan datang", w: ["Sekarang", "Jasmani", "Rohani"] },
+            { q: "Kebutuhan makanan saat lapar dan obat saat sakit merupakan penggolongan kebutuhan berdasarkan...", a: "Waktu", w: ["Sifat", "Subjek", "Tingkat kepentingan"] },
+            { q: "Kebutuhan yang diperlukan oleh tubuh agar berfungsi dengan baik, seperti olahraga, disebut kebutuhan...", a: "Jasmani", w: ["Rohani", "Pribadi", "Sosial"] },
+            { q: "Beribadah dan liburan termasuk ke dalam kebutuhan yang diperlukan oleh jiwa batin, yaitu kebutuhan...", a: "Rohani", w: ["Jasmani", "Kelompok", "Masa depan"] },
+            { q: "Sepatu high heels untuk wanita adalah contoh kebutuhan berdasarkan subjeknya, yaitu kebutuhan...", a: "Pribadi", w: ["Sosial (kelompok)", "Jasmani", "Primer"] },
+            { q: "Rumah sakit umum, jembatan, dan jalan raya termasuk dalam kebutuhan...", a: "Kelompok (sosial)", w: ["Pribadi", "Jasmani", "Rohani"] },
+            { q: "Berikut ini yang merupakan faktor eksternal yang memengaruhi kebutuhan manusia adalah...", a: "Adat istiadat dan tempat tinggal", w: ["Pendapatan dan pendidikan", "Selera dan pendapatan", "Usia dan pendidikan"] },
+            { q: "Pendapatan, selera, pendidikan, dan usia merupakan faktor yang memengaruhi kebutuhan manusia, yaitu dari faktor...", a: "Internal", w: ["Eksternal", "Lingkungan", "Sosial budaya"] },
+            { q: "Benda yang dapat menggantikan fungsi benda lainnya, seperti angkot diganti dengan bus, dinamakan benda...", a: "Substitusi", w: ["Komplementer", "Produksi", "Konsumsi"] },
+            { q: "Buku dan pensil adalah contoh benda yang penggunaannya saling melengkapi. Benda ini disebut benda...", a: "Komplementer", w: ["Substitusi", "Bebas", "Mentah"] },
+            { q: "Kayu gelondongan merupakan contoh benda yang digunakan untuk menghasilkan benda lain. Benda ini disebut benda...", a: "Produksi", w: ["Konsumsi", "Substitusi", "Bebas"] },
+            { q: "Makanan dan pakaian merupakan benda yang dapat langsung digunakan untuk memenuhi kebutuhan, yang disebut benda...", a: "Konsumsi", w: ["Produksi", "Mentah", "Setengah jadi"] },
+            { q: "Barang yang belum diolah untuk menjadi barang lain, seperti benang ulat sutra dan padi, disebut...", a: "Barang mentah", w: ["Barang setengah jadi", "Barang jadi", "Benda konsumsi"] },
+            { q: "Benang dan beras termasuk dalam kategori barang yang masih bisa diolah kembali, yaitu...", a: "Barang setengah jadi", w: ["Barang mentah", "Barang jadi", "Barang substitusi"] },
+            { q: "Pakaian dan nasi merupakan hasil akhir dari pengolahan bahan mentah, yang disebut...", a: "Barang jadi", w: ["Barang mentah", "Barang setengah jadi", "Barang komplementer"] },
+            { q: "Barang yang diperoleh dengan usaha dan pengorbanan, baik waktu, biaya maupun tenaga dinamakan...", a: "Barang ekonomi", w: ["Barang bebas", "Barang substitusi", "Barang mentah"] },
+            { q: "Baju, kursi, dan TV merupakan contoh dari benda ekonomi yang...", a: "Berwujud", w: ["Tidak berwujud", "Bebas", "Mentah"] },
+            { q: "Pendidikan dan hiburan bioskop termasuk dalam kategori benda ekonomi yang...", a: "Tidak berwujud", w: ["Berwujud", "Setengah jadi", "Bebas"] },
+            { q: "Benda yang untuk mendapatkannya tidak diperlukan pengorbanan, seperti sinar matahari dan oksigen, disebut...", a: "Benda bebas", w: ["Benda ekonomi", "Benda produksi", "Benda konsumsi"] },
+            { q: "Salah satu contoh tindakan kecenderungan efisien dari manusia ekonomi adalah...", a: "Memikirkan perbandingan antara pengorbanan dengan hasil yang dicapai", w: ["Menghalalkan segala cara demi kepuasan", "Membeli barang tanpa melihat harga", "Mengutamakan keinginan daripada kebutuhan"] },
+            { q: "Tindakan manusia yang cenderung memilih suatu aktivitas yang paling dekat dengan pencapaian tujuannya merupakan ciri manusia sebagai makhluk...", a: "Ekonomi", w: ["Sosial", "Bermoral", "Kelompok"] }
+        ];
+
+        let questions = [];
+        let playerName = "";
+        let durationPerQuestion = 30;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timer;
+        let timeLeft;
+        let userAnswers = []; // Menyimpan jawaban user {q, userAns, correctAns, isCorrect}
+
+        // Fungsi mengacak array (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            const nameInput = document.getElementById("playerName").value.trim();
+            if (!nameInput) {
+                alert("Silakan masukkan nama Anda terlebih dahulu!");
+                return;
+            }
+            
+            playerName = nameInput;
+            durationPerQuestion = parseInt(document.getElementById("duration").value);
+            
+            // Format pertanyaan
+            let formattedQuestions = rawQuestions.map(item => {
+                let options = [
+                    { text: item.a, correct: true },
+                    { text: item.w[0], correct: false },
+                    { text: item.w[1], correct: false },
+                    { text: item.w[2], correct: false }
+                ];
+                return {
+                    question: item.q,
+                    options: shuffleArray(options),
+                    correctText: item.a
+                };
+            });
+
+            // Acak soal
+            questions = shuffleArray(formattedQuestions);
+            
+            // Reset variables
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = [];
+
+            document.getElementById("setup-section").style.display = "none";
+            document.getElementById("quiz-section").style.display = "block";
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                showResult();
+                return;
+            }
+
+            const currentQ = questions[currentQuestionIndex];
+            document.getElementById("currentQuestionNum").innerText = currentQuestionIndex + 1;
+            document.getElementById("questionText").innerText = currentQ.question;
+            
+            const optionsContainer = document.getElementById("optionsContainer");
+            optionsContainer.innerHTML = "";
+
+            currentQ.options.forEach((opt, index) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.innerText = opt.text;
+                btn.onclick = () => handleAnswer(opt.text, opt.correct, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            timeLeft = durationPerQuestion;
+            document.getElementById("timeRemaining").innerText = timeLeft;
+            clearInterval(timer);
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById("timeRemaining").innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function handleAnswer(selectedText, isCorrect, btnElement) {
+            clearInterval(timer);
+            const currentQ = questions[currentQuestionIndex];
+            
+            // Disable semua tombol
+            const buttons = document.querySelectorAll(".option-btn");
+            buttons.forEach(b => {
+                b.disabled = true;
+                // Highlight jawaban benar
+                if (b.innerText === currentQ.correctText) {
+                    b.classList.add("correct");
+                }
+            });
+
+            if (isCorrect) {
+                btnElement.classList.add("correct");
+                score++;
+            } else {
+                btnElement.classList.add("wrong");
+            }
+
+            // Simpan riwayat
+            userAnswers.push({
+                question: currentQ.question,
+                userAnswer: selectedText,
+                correctAnswer: currentQ.correctText,
+                isCorrect: isCorrect
+            });
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, 2000);
+        }
+
+        function handleTimeout() {
+            const currentQ = questions[currentQuestionIndex];
+            
+            const buttons = document.querySelectorAll(".option-btn");
+            buttons.forEach(b => {
+                b.disabled = true;
+                if (b.innerText === currentQ.correctText) {
+                    b.classList.add("correct");
+                }
+            });
+
+            userAnswers.push({
+                question: currentQ.question,
+                userAnswer: "Waktu Habis",
+                correctAnswer: currentQ.correctText,
+                isCorrect: false
+            });
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, 2000);
+        }
+
+        function showResult() {
+            document.getElementById("quiz-section").style.display = "none";
+            document.getElementById("result-section").style.display = "block";
+
+            // Kalkulasi Skor
+            const finalScore = Math.round((score / questions.length) * 100);
+            
+            document.getElementById("resName").innerText = playerName;
+            document.getElementById("resScore").innerText = finalScore;
+
+            const reviewContainer = document.getElementById("reviewContainer");
+            reviewContainer.innerHTML = "";
+
+            userAnswers.forEach((ans, i) => {
+                const div = document.createElement("div");
+                div.className = `review-item ${ans.isCorrect ? 'correct-review' : 'wrong-review'}`;
+                
+                div.innerHTML = `
+                    <div class="review-question">${i + 1}. ${ans.question}</div>
+                    <div class="review-answer" style="color: #d35400;">Jawaban Anda: <strong>${ans.userAnswer}</strong></div>
+                    <div class="review-answer" style="color: #27ae60;">Jawaban Benar: <strong>${ans.correctAnswer}</strong></div>
+                `;
+                reviewContainer.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
